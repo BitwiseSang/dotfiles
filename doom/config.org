@@ -1,0 +1,268 @@
+#+property: header-args:emacs-lisp :tangle yes :comments no :results silent
+#+startup: overview
+#+title: Doom Emacs Configuration
+
+* Identity
+
+Uncomment and fill in if you want it (mail clients, git templates, etc.).
+
+#+begin_src emacs-lisp
+(setq user-full-name "Maxwell Sang"
+      user-mail-address "135348362+BitwiseSang@users.noreply.github.com")
+#+end_src
+
+* Appearance
+
+** Theme
+
+#+begin_src emacs-lisp
+(setq doom-theme 'doom-nord)
+#+end_src
+
+** Fonts
+
+Three roles, three fonts:
+- *Code* (=doom-font=): JetBrains Mono Nerd Font, kept for the icon glyphs.
+- *Prose* (=doom-variable-pitch-font=): IBM Plex Sans.
+- *Headings* (=my/heading-font=): IBM Plex Serif, used for org headings and the document title (see the Org section). Plex Sans and Plex Serif, designed as a family, pair cleanly.
+
+#+begin_src emacs-lisp
+(defvar my/heading-font "IBM Plex Serif"
+  "Font family used for org headings and the document title.")
+
+(setq doom-font (font-spec :family "JetBrains Mono Nerd Font" :size 18 :weight 'regular)
+      doom-variable-pitch-font (font-spec :family "IBM Plex Sans" :size 19))
+#+end_src
+
+** Line numbers
+
+#+begin_src emacs-lisp
+(setq display-line-numbers-type 'relative)
+#+end_src
+
+** Indent bars
+
+#+begin_src emacs-lisp
+(after! indent-bars
+  (setq indent-bars-prefer-character nil
+        indent-bars-treesit-support nil
+        indent-bars-highlight-current-depth nil
+        indent-bars-color-by-depth nil))
+#+end_src
+
+* Editor behaviour
+
+** Soft wrap and visual navigation
+
+Wrap lines globally, and make =j=/=k= move by visual line so wrapped paragraphs behave.
+
+#+begin_src emacs-lisp
+(global-visual-line-mode t)
+
+;; If you want to be able to navigate wrapped visual lines as if they're not wrapped.
+;;(map! :nv "j" #'evil-next-visual-line
+      ;;:nv "k" #'evil-previous-visual-line)
+#+end_src
+
+** Startup and quitting
+
+#+begin_src emacs-lisp
+(setq confirm-kill-emacs nil)
+
+(setq initial-buffer-choice t
+      initial-scratch-message "")
+#+end_src
+
+** Shells
+
+Bash for =shell-command= and friends (predictable POSIX behaviour), fish for interactive terminals. The fish settings are guarded so a missing binary doesn't break startup.
+
+#+begin_src emacs-lisp
+(when-let ((bash (executable-find "bash")))
+  (setq shell-file-name bash))
+
+(when-let ((fish (executable-find "fish")))
+  (setq-default vterm-shell fish
+                explicit-shell-file-name fish))
+#+end_src
+
+** Keybindings
+
+#+begin_src emacs-lisp
+(map! :leader
+      :desc "Comment line" "-" #'comment-line)
+#+end_src
+
+* Org mode
+
+All org settings live here. Agenda and capture files are relative to =org-directory=.
+
+#+begin_src emacs-lisp
+(setq org-directory "~/org/")
+#+end_src
+
+** Reading: how org looks
+
+*** Table styling (org-modern)
+
+#+begin_src emacs-lisp
+(setq org-modern-table t
+      org-modern-table-vertical 1) ; vertical line width in pixels
+#+end_src
+
+*** Heading and title sizes
+
+Hierarchy comes from four cues working together: typeface, size, weight and colour. Headings use =my/heading-font= (a serif) against the sans-serif body. Sizes taper (big steps at the top, small steps lower down) and levels 5 to 8, which are rarely used, stay at body size and are told apart by colour alone. Each level inherits its own =outline-N= face, so the colours follow whatever theme is active.
+
+#+begin_src emacs-lisp
+(after! org
+  (custom-set-faces!
+    `(org-document-title :family ,my/heading-font :height 1.7 :weight bold :underline t)
+    `(org-level-1 :inherit outline-1 :family ,my/heading-font :height 1.5  :weight bold)
+    `(org-level-2 :inherit outline-2 :family ,my/heading-font :height 1.3  :weight bold)
+    `(org-level-3 :inherit outline-3 :family ,my/heading-font :height 1.15 :weight semi-bold)
+    `(org-level-4 :inherit outline-4 :family ,my/heading-font :height 1.05 :weight semi-bold)
+    `(org-level-5 :inherit outline-5 :family ,my/heading-font :height 1.0)
+    `(org-level-6 :inherit outline-6 :family ,my/heading-font :height 1.0)
+    `(org-level-7 :inherit outline-7 :family ,my/heading-font :height 1.0)
+    `(org-level-8 :inherit outline-8 :family ,my/heading-font :height 1.0)))
+#+end_src
+
+*** Proportional prose, monospaced structure
+
+Prose uses the variable-pitch font. Anything that depends on alignment (code, tables, drawers, metadata, checkboxes, indentation) stays monospaced. The =org-indent= line matters most: without it, indented content drifts out of alignment.
+
+#+begin_src emacs-lisp
+(add-hook 'org-mode-hook #'variable-pitch-mode)
+
+(after! org
+  (custom-set-faces!
+    '(org-block :inherit fixed-pitch)
+    '(org-code :inherit fixed-pitch)
+    '(org-verbatim :inherit fixed-pitch)
+    '(org-table :inherit fixed-pitch)
+    '(org-formula :inherit fixed-pitch)
+    '(org-meta-line :inherit fixed-pitch)
+    '(org-checkbox :inherit fixed-pitch)
+    '(org-drawer :inherit fixed-pitch)
+    '(org-special-keyword :inherit fixed-pitch)
+    '(org-property-value :inherit fixed-pitch)
+    '(org-indent :inherit (org-hide fixed-pitch))))
+#+end_src
+
+*** Cleaner text
+
+Hide markup characters (=*bold*= shows as *bold*), render =\alpha= style entities, use a subtler fold indicator, show a bit more breathing room between lines, and open files with two levels visible instead of a wall of text.
+
+#+begin_src emacs-lisp
+(after! org
+  (setq org-hide-emphasis-markers t
+        org-pretty-entities t
+        ;; org-ellipsis " ▾"
+        org-startup-folded 'show2levels
+        org-startup-with-inline-images t
+        org-image-actual-width '(600)
+        org-auto-align-tags nil)  ; org-modern handles tag alignment
+
+  (add-hook 'org-mode-hook (lambda () (setq-local line-spacing 0.15))))
+#+end_src
+
+*** Highlight TODO-style keywords
+
+#+begin_src emacs-lisp
+(add-hook 'org-mode-hook #'hl-todo-mode)
+#+end_src
+
+*** Reveal markup under the cursor (org-appear)
+
+#+begin_src emacs-lisp :tangle no
+(use-package! org-appear
+  :hook (org-mode . org-appear-mode)
+  :config
+  (setq org-appear-autoemphasis t
+        org-appear-autolinks t
+        org-appear-autosubmarkers t))
+#+end_src
+
+** Writing: how org behaves while typing
+
+Doom already handles most of the usual writing quality-of-life settings (sub/superscripts need braces, source-block editing, heading insertion, tag alignment), so this section only holds things Doom doesn't do for you.
+
+*** Quick structure templates
+ 
+Type =<el= then =TAB= to insert an emacs-lisp source block. Also =<py=, =<sh=, =<q= (quote), =<s= (generic src).
+
+#+begin_src emacs-lisp
+(after! org
+  (require 'org-tempo)
+  (dolist (tpl '(("el" . "src emacs-lisp")
+                 ("ts" . "src typescript")
+                 ("py" . "src python")
+                 ("sh" . "src sh")))
+    (add-to-list 'org-structure-template-alist tpl)))
+#+end_src
+
+** Using: tasks, capture, agenda, refile
+
+*** TODO states
+
+Reading =|= as "everything after this counts as done". Logging is tucked into a =LOGBOOK= drawer so notes don't clutter headings.
+
+#+begin_src emacs-lisp
+(after! org
+  (setq org-todo-keywords
+        '((sequence "TODO(t)" "NEXT(n)" "WAIT(w@/!)" "|" "DONE(d!)" "CANCELLED(c@)"))
+        org-log-done 'time
+        org-log-into-drawer t))
+#+end_src
+
+*** Capture
+
+=SPC X= (or =C-c c=) opens capture. Everything lands in =inbox.org= (or =journal.org=) and gets sorted later with refile.
+
+#+begin_src emacs-lisp :tangle no
+(after! org
+  (setq org-default-notes-file (expand-file-name "inbox.org" org-directory)
+        org-capture-templates
+        '(("t" "Task" entry (file "inbox.org")
+           "* TODO %?\n:PROPERTIES:\n:CREATED: %U\n:END:\n%i" :empty-lines 1)
+          ("n" "Note" entry (file "inbox.org")
+           "* %?\n:PROPERTIES:\n:CREATED: %U\n:END:\n%i" :empty-lines 1)
+          ("j" "Journal" entry (file+olp+datetree "journal.org")
+           "* %<%H:%M> %?\n" :tree-type week))))
+#+end_src
+
+*** Agenda
+
+Only a few files are scanned. Scanning all of =~/org/= would drag every roam note into the agenda and slow it down. Create =inbox.org= and =tasks.org= in =~/org/= (or edit this list).
+
+#+begin_src emacs-lisp :tangle no
+(after! org
+  (setq org-agenda-files
+        (mapcar (lambda (f) (expand-file-name f org-directory))
+                '("inbox.org" "tasks.org"))
+        org-agenda-start-with-log-mode t
+        org-agenda-skip-deadline-if-done t
+        org-agenda-skip-scheduled-if-done t))
+#+end_src
+
+* Org-roam
+
+#+begin_src emacs-lisp
+(setq org-roam-directory (file-truename "~/org/"))
+
+(after! org-roam
+  ;; Informative completion: title on the left, tags on the right
+  (setq org-roam-node-display-template
+        (concat "${title:*} " (propertize "${tags:10}" 'face 'org-tag)))
+  (org-roam-db-autosync-mode)
+  (require 'org-roam-protocol))
+
+(map! "C-c n l" #'org-roam-buffer-toggle
+      "C-c n f" #'org-roam-node-find
+      "C-c n g" #'org-roam-graph
+      "C-c n i" #'org-roam-node-insert
+      "C-c n c" #'org-roam-capture
+      ;; Dailies
+      "C-c n j" #'org-roam-dailies-capture-today)
+#+end_src

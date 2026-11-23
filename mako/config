@@ -6,5 +6,5 @@ margin=10
 border-radius=5
 outer-margin=30,0
 padding=5,15
-# font=SF Pro Display 11
+font=SF Pro Display 11
 on-touch=invoke-default-action

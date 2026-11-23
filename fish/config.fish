@@ -39,3 +39,7 @@ mise activate fish | source
 # Set neovim as the default editor
 set -gx EDITOR nvim
 set -gx VISUAL nvim
+
+if status is-interactive
+   keychain --eval --quiet -Q id_ed25519 | source
+end

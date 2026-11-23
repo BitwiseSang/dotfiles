@@ -31,10 +31,10 @@ output * bg /usr/share/backgrounds/sway/Dracula.png fill
 #
 # Example configuration:
 #
-exec swayidle -w \
-       timeout 300 'swaylock -f -c 000000' \
-       timeout 600 'swaymsg "output * power off"' resume 'swaymsg "output * power on"' \
-       before-sleep 'swaylock -f -c 000000'
+# exec swayidle -w \
+#        timeout 300 'swaylock -f -c 000000' \
+#        timeout 600 'swaymsg "output * power off"' resume 'swaymsg "output * power on"' \
+#        before-sleep 'swaylock -f -c 000000'
 #
 # This will lock your screen after 300 seconds of inactivity, then turn off
 # your displays after another 300 seconds, and turn your screens back on when
@@ -217,7 +217,8 @@ bindsym $mod+r mode "resize"
     bindsym --locked XF86MonBrightnessUp exec brightnessctl set 5%+
 
     # Special key to take a screenshot with grim
-    bindsym Print exec grim
+    bindsym Print exec GRIM_DEFAULT_DIR="$HOME/Pictures/Screenshots/" grim - | swappy -f -
+    bindsym Shift+Print exec GRIM_DEFAULT_DIR="$HOME/Pictures/Screenshots/" grim -g "$(slurp)" - | swappy -f -
 
 #
 # Status Bar:
@@ -228,7 +229,7 @@ bar {
     position top
     mode hide
     strip_workspace_numbers yes
-    font JetBrainsMono Nerd Font Normal Regular 11
+    font SF Pro Display Normal Regular 11
 
     # When the status_command prints a new line to stdout, swaybar updates.
     # The default just shows the current date and time.
@@ -245,7 +246,9 @@ bar {
 
 # Applications shortcuts
 bindsym $mod+Shift+b exec firefox
-bindsym $mod+Shift+n exec nvim
+bindsym $mod+n exec $term nvim
+bindsym $mod+y exec $term yazi
+bindsym $mod+m exec emacsclient -c
 
 # Open fuzzel with clipboard history
 bindsym $mod+Shift+v exec cliphist list | fuzzel --dmenu --with-nth 2 | cliphist decode | wl-copy
