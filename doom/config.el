@@ -17,6 +17,14 @@
         indent-bars-highlight-current-depth nil
         indent-bars-color-by-depth nil))
 
+(after! evil
+  (setq evil-normal-state-cursor  'box
+        evil-insert-state-cursor  'bar
+        evil-visual-state-cursor  'box
+        evil-replace-state-cursor 'hbar))
+
+(add-to-list 'default-frame-alist '(alpha-background . 85))
+
 (global-visual-line-mode t)
 
 ;; If you want to be able to navigate wrapped visual lines as if they're not wrapped.
@@ -114,3 +122,18 @@
       "C-c n c" #'org-roam-capture
       ;; Dailies
       "C-c n j" #'org-roam-dailies-capture-today)
+
+;; Make sure Emacs can find Bun's global binaries (tsgo lives here)
+(add-to-list 'exec-path (expand-file-name "~/.bun/bin"))
+(setenv "PATH" (concat (expand-file-name "~/.bun/bin") ":" (getenv "PATH")))
+
+;; Route all TS/JS buffers to tsgo instead of typescript-language-server
+(after! eglot
+  (add-to-list 'eglot-server-programs
+               '((typescript-ts-mode tsx-ts-mode js-ts-mode
+                  typescript-mode js-mode)
+                 . ("tsgo" "--lsp" "-stdio"))))
+
+(add-hook! '(typescript-ts-mode-hook tsx-ts-mode-hook js-ts-mode-hook)
+  (unless (executable-find "tsgo")
+    (message "tsgo not found on exec-path. Run: bun add -g @typescript/native-preview")))

@@ -50,6 +50,22 @@ Three roles, three fonts:
         indent-bars-color-by-depth nil))
 #+end_src
 
+** Cursor
+
+#+begin_src emacs-lisp :tangle yes
+(after! evil
+  (setq evil-normal-state-cursor  'box
+        evil-insert-state-cursor  'bar
+        evil-visual-state-cursor  'box
+        evil-replace-state-cursor 'hbar))
+#+end_src
+
+** Transparency
+
+#+begin_src emacs-lisp :tangle yes
+(add-to-list 'default-frame-alist '(alpha-background . 85))
+#+end_src
+
 * Editor behaviour
 
 ** Soft wrap and visual navigation
@@ -265,4 +281,37 @@ Only a few files are scanned. Scanning all of =~/org/= would drag every roam not
       "C-c n c" #'org-roam-capture
       ;; Dailies
       "C-c n j" #'org-roam-dailies-capture-today)
+#+end_src
+
+* TypeScript
+
+** LSP: native TypeScript (tsgo) via Eglot
+
+The Go-based TypeScript preview (=@typescript/native-preview=) ships =tsgo=, which
+speaks LSP itself. That means no =typescript-language-server= wrapper and no
+=tsserver.js=, which is what was crashing Eglot.
+
+Requires =(lsp +eglot)= in =init.el=, plus the =javascript= and =web= modules with =+lsp=.
+
+#+begin_src emacs-lisp
+;; Make sure Emacs can find Bun's global binaries (tsgo lives here)
+(add-to-list 'exec-path (expand-file-name "~/.bun/bin"))
+(setenv "PATH" (concat (expand-file-name "~/.bun/bin") ":" (getenv "PATH")))
+
+;; Route all TS/JS buffers to tsgo instead of typescript-language-server
+(after! eglot
+  (add-to-list 'eglot-server-programs
+               '((typescript-ts-mode tsx-ts-mode js-ts-mode
+                  typescript-mode js-mode)
+                 . ("tsgo" "--lsp" "-stdio"))))
+#+end_src
+
+** Sanity check on startup
+
+Warns once if =tsgo= isn't visible to Emacs, instead of failing with an obscure Eglot error.
+
+#+begin_src emacs-lisp
+(add-hook! '(typescript-ts-mode-hook tsx-ts-mode-hook js-ts-mode-hook)
+  (unless (executable-find "tsgo")
+    (message "tsgo not found on exec-path. Run: bun add -g @typescript/native-preview")))
 #+end_src

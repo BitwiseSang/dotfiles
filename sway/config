@@ -1,3 +1,6 @@
+#
+exec sh -c 'dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP=sway SWAYSOCK && systemctl --user restart emacs.service'
+
 # Start cliphist daemon on sway startup
 exec wl-paste --type text --watch cliphist store
 exec wl-paste --type image --watch cliphist store
@@ -213,8 +216,8 @@ bindsym $mod+r mode "resize"
     bindsym --locked XF86AudioStop exec playerctl stop
 
     # Special keys to adjust brightness via brightnessctl
-    bindsym --locked XF86MonBrightnessDown exec brightnessctl set 5%-
-    bindsym --locked XF86MonBrightnessUp exec brightnessctl set 5%+
+    bindsym --locked XF86MonBrightnessDown exec brightnessctl set 10%-
+    bindsym --locked XF86MonBrightnessUp exec brightnessctl set 10%+
 
     # Special key to take a screenshot with grim
     bindsym Print exec GRIM_DEFAULT_DIR="$HOME/Pictures/Screenshots/" grim - | swappy -f -
@@ -259,5 +262,8 @@ bindsym $mod+Shift+s exec systemctl suspend
 # Remove title bars in applications
 default_border none
 hide_edge_borders --i3 none
+
+# Cursor
+seat seat0 xcursor_theme Adwaita 24
 
 include /etc/sway/config.d/*
